@@ -178,7 +178,177 @@
             .topbar { height:auto; padding:12px 16px; flex-wrap:wrap; }
             .content { padding-left:16px; padding-right:16px; }
         }
+        /* ============================================================
+           Motion layer
+           1 magnetic buttons · 2 cursor spotlight · 3 tilt cards
+           4 scroll reveal · 5 sticky nav · 6 hover feedback
+           7 dropdown menu · 8 smooth scrolling · 9 back to top
+           Everything here is optional: without the `.js` class on
+           <html> (reduced-motion users) the page behaves as before.
+           ============================================================ */
+        :root { --ease-out:cubic-bezier(.22,.61,.36,1); --ease-spring:cubic-bezier(.34,1.56,.64,1); }
+        html, .content { scroll-behavior:smooth; }
+
+        /* ---------- 2. cursor spotlight ---------- */
+        .app { position:relative; }
+        .spotlight { position:absolute; inset:0; z-index:15; pointer-events:none;
+                     background:radial-gradient(340px circle at var(--sx,-600px) var(--sy,-600px),
+                                rgba(85,230,165,.085), rgba(85,230,165,.03) 40%, transparent 68%);
+                     opacity:0; transition:opacity .45s ease; }
+        .spotlight.on { opacity:1; }
+
+        /* ---------- 1. magnetic buttons ---------- */
+        .magnetic { --mx:0px; --my:0px;
+                    transform:translate3d(var(--mx), var(--my), 0);
+                    transition:transform .42s var(--ease-spring), background .16s ease,
+                               border-color .16s ease, color .16s ease, box-shadow .22s ease;
+                    will-change:transform; }
+        .magnetic.is-mag { transition:transform .09s linear, background .16s ease,
+                                      border-color .16s ease, color .16s ease, box-shadow .22s ease; }
+
+        /* ---------- 6. hover feedback ---------- */
+        .btn:hover:not(:disabled) { background:#242424; border-color:#3b3b3b; box-shadow:0 5px 16px -6px rgba(0,0,0,.7); }
+        .btn:active:not(:disabled) { background:#2b2b2b; box-shadow:inset 0 1px 3px rgba(0,0,0,.55); }
+        .btn-primary:hover:not(:disabled) { background:#64ecb2; border-color:#64ecb2; box-shadow:0 8px 22px -8px rgba(85,230,165,.5); }
+        .btn-primary:active:not(:disabled) { background:#4bd696; box-shadow:inset 0 1px 3px rgba(4,40,26,.5); }
+
+        .nav-item { position:relative;
+                    transition:background .16s ease, color .16s ease, border-color .16s ease, transform .2s var(--ease-out); }
+        .nav-item::before { content:''; position:absolute; left:0; top:50%; width:2px; height:0; border-radius:2px;
+                            background:var(--s1); transform:translateY(-50%);
+                            transition:height .22s var(--ease-out); }
+        .nav-item:hover::before, .nav-item.active::before { height:14px; }
+        .nav-item:hover { transform:translateX(2px); }
+        .nav-item:active { transform:translateX(2px) scale(.985); }
+        .nav-ico { transition:transform .22s var(--ease-spring), opacity .2s ease; }
+        .nav-item:hover .nav-ico { transform:scale(1.08); opacity:.95; }
+
+        .file-drop { transition:border-color .16s ease, color .16s ease, background .16s ease, transform .2s var(--ease-out); }
+        .file-drop:hover { transform:translateY(-1px); }
+        .field select, .toolbar select, .toolbar input[type="search"] {
+            transition:border-color .16s ease, box-shadow .2s ease; }
+        .field select:hover, .toolbar select:hover, .toolbar input[type="search"]:hover { border-color:#3b3b3b; }
+        .field select:focus, .toolbar select:focus, .toolbar input[type="search"]:focus {
+            box-shadow:0 0 0 3px rgba(85,230,165,.12); }
+        tbody td { transition:background .16s ease, box-shadow .16s ease; }
+        tbody tr:hover td { background:#1d1d1d; }
+        tbody tr:hover td:first-child { box-shadow:inset 2px 0 0 var(--s1); }
+
+        /* ---------- 3. tilt cards ---------- */
+        .card, .kpi { position:relative;
+                      --rx:0deg; --ry:0deg; --ty:0px; --gx:50%; --gy:50%;
+                      transform:perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry)) translate3d(0,var(--ty),0);
+                      transition:transform .5s var(--ease-out), opacity .45s var(--ease-out),
+                                 border-color .2s ease, box-shadow .25s ease;
+                      will-change:transform; }
+        .card::after, .kpi::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+                      background:radial-gradient(240px circle at var(--gx) var(--gy), rgba(255,255,255,.055), transparent 62%);
+                      opacity:0; transition:opacity .3s ease; }
+        .card:hover::after, .kpi:hover::after,
+        .card.is-tilting::after, .kpi.is-tilting::after { opacity:1; }
+        .card:hover, .kpi:hover { border-color:#3b3b3b; box-shadow:0 16px 32px -22px rgba(0,0,0,.95); }
+        .card.is-tilting, .kpi.is-tilting {
+            transition:transform .1s ease-out, border-color .2s ease, box-shadow .25s ease; }
+
+        /* KPI tiles are rebuilt on every render, so they get a staggered entrance
+           animation instead of an observer-driven reveal. */
+        @keyframes kpiIn {
+            from { opacity:0; transform:perspective(1000px) translate3d(0,14px,0) scale(.985); }
+            to   { opacity:1; transform:perspective(1000px) translate3d(0,0,0) scale(1); }
+        }
+        .js .kpi { animation:kpiIn .5s var(--ease-out) backwards; animation-delay:var(--d,0ms); }
+
+        /* ---------- 4. scroll reveal ---------- */
+        .js [data-reveal]:not(.card):not(.kpi) { opacity:0; transform:translate3d(0,16px,0);
+                      transition:opacity .5s var(--ease-out), transform .55s var(--ease-out); }
+        .js [data-reveal].in:not(.card):not(.kpi) { opacity:1; transform:none; }
+        .js .card[data-reveal], .js .kpi[data-reveal] { opacity:0; --ty:16px; }
+        .js .card[data-reveal].in, .js .kpi[data-reveal].in { opacity:1; --ty:0px; }
+
+        /* ---------- 5. sticky nav ---------- */
+        .topbar { position:sticky; top:0; z-index:30;
+                  background:rgba(17,17,17,.84);
+                  -webkit-backdrop-filter:blur(14px) saturate(150%);
+                  backdrop-filter:blur(14px) saturate(150%);
+                  transition:background .25s ease, box-shadow .25s ease, border-color .25s ease; }
+        .app.scrolled .topbar { background:rgba(13,13,13,.93); border-bottom-color:#3a3a3a;
+                  box-shadow:0 20px 32px -28px #000; }
+        .topbar::after { content:''; position:absolute; left:0; bottom:-1px; height:2px;
+                  width:calc(var(--p, 0) * 100%); border-radius:0 2px 2px 0;
+                  background:linear-gradient(90deg, var(--s1), var(--s3));
+                  opacity:0; transition:opacity .3s ease, width .1s linear; pointer-events:none; }
+        .app.scrolled .topbar::after { opacity:.9; }
+        .brand { position:sticky; top:0; z-index:2; background:var(--sidebar-bg); }
+
+        /* ---------- 7. dropdown menu ---------- */
+        .field { position:relative; }
+        .field-label { font-size:12px; font-weight:600; color:var(--ink-2); }
+        .menu { position:relative; }
+        .menu-trigger { display:flex; align-items:center; justify-content:space-between; gap:10px;
+                        min-width:146px; padding:6px 10px; border:1px solid var(--border); border-radius:8px;
+                        background:#151515; color:var(--ink); font-size:12.5px; font-weight:500;
+                        text-align:left; cursor:pointer; }
+        .menu-trigger:hover:not(:disabled) { border-color:#3d3d3d; background:#1b1b1b; }
+        .menu-trigger[aria-expanded="true"] { border-color:var(--s1); box-shadow:0 0 0 3px rgba(85,230,165,.12); }
+        .menu-trigger:disabled { opacity:.6; cursor:default; }
+        .menu-trigger > span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .menu-chevron { width:13px; height:13px; flex:none; opacity:.7; transition:transform .22s var(--ease-out); }
+        .menu-trigger[aria-expanded="true"] .menu-chevron { transform:rotate(180deg); opacity:1; }
+        .menu-panel { position:absolute; right:0; top:calc(100% + 7px); z-index:80; min-width:186px;
+                      max-height:min(320px, 60vh); overflow:auto; padding:5px;
+                      background:#161616; border:1px solid #343434; border-radius:10px;
+                      box-shadow:0 22px 44px -18px rgba(0,0,0,.95), 0 0 0 1px rgba(255,255,255,.02);
+                      opacity:0; visibility:hidden; pointer-events:none;
+                      transform:translateY(-6px) scale(.97); transform-origin:top right;
+                      transition:opacity .16s ease, transform .18s var(--ease-out), visibility 0s linear .18s; }
+        .menu.open .menu-panel { opacity:1; visibility:visible; pointer-events:auto; transform:none;
+                      transition:opacity .16s ease, transform .18s var(--ease-out), visibility 0s; }
+        .menu-item { display:flex; align-items:center; gap:8px; width:100%; padding:7px 9px;
+                      border:0; border-radius:7px; background:none; color:var(--ink-2);
+                      font:inherit; font-size:12.5px; text-align:left; cursor:pointer;
+                      transition:background .14s ease, color .14s ease; }
+        .menu-item:hover, .menu-item:focus-visible { background:#212121; color:var(--ink); outline:none; }
+        .menu-item[aria-selected="true"] { background:#132a20; color:var(--s1); font-weight:600; }
+        .menu-item .tick { width:13px; height:13px; margin-left:auto; flex:none; opacity:0;
+                      transition:opacity .15s ease; }
+        .menu-item[aria-selected="true"] .tick { opacity:1; }
+
+        /* ---------- 9. back to top ---------- */
+        .to-top { --mx:0px; --my:0px; position:absolute; right:18px; bottom:16px; z-index:60;
+                  width:38px; height:38px; display:grid; place-items:center; padding:0;
+                  border:1px solid #383838; border-radius:50%; color:var(--ink);
+                  background:rgba(24,24,24,.92);
+                  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+                  cursor:pointer; opacity:0; pointer-events:none;
+                  transform:translate3d(var(--mx), var(--my), 0) translateY(10px) scale(.9);
+                  box-shadow:0 16px 30px -14px rgba(0,0,0,.9);
+                  transition:opacity .25s ease, transform .36s var(--ease-spring),
+                             background .18s ease, border-color .18s ease, color .18s ease; }
+        .to-top.show { opacity:1; pointer-events:auto;
+                  transform:translate3d(var(--mx), var(--my), 0) translateY(0) scale(1); }
+        .to-top:hover { background:#202020; border-color:var(--s1); color:var(--s1); }
+        .to-top:active { background:#262626; }
+        .to-top svg { width:16px; height:16px; display:block; }
+
+        @media (max-width:820px) {
+            .to-top { position:fixed; right:14px; bottom:14px; }
+            .menu-panel { right:auto; left:0; transform-origin:top left; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html, .content { scroll-behavior:auto; }
+            .spotlight { display:none; }
+            .js .kpi { animation:none; }
+            .js [data-reveal], .js [data-reveal].in { opacity:1 !important; transform:none !important; }
+            .card, .kpi { transform:none !important; }
+            .magnetic, .to-top, .nav-item, .nav-ico, .menu-panel, .menu-chevron { transition:none !important; }
+        }
     </style>
+    <script>
+        // The motion layer is skipped entirely for reduced-motion visitors.
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            document.documentElement.classList.add('js');
+        }
+    </script>
 </head>
 <body>
 <div class="page">
@@ -236,7 +406,7 @@
         <div class="sidebar-foot">
             <div class="admin-state">
                 <span id="adminLabel">Viewer</span>
-                <button class="btn" id="unlockBtn" style="padding:5px 10px;font-size:12px;">Sign in</button>
+                <button class="btn magnetic" id="unlockBtn" style="padding:5px 10px;font-size:12px;">Sign in</button>
             </div>
             <div class="admin-row" style="margin-top:8px;" id="codeRow">
                 <input type="password" id="accessCode" placeholder="Admin code" autocomplete="current-password">
@@ -244,7 +414,7 @@
             <div class="admin-tools" id="adminControls">
                 <label class="file-drop" for="excelUpload" id="fileLabel">Choose register…</label>
                 <input type="file" id="excelUpload" accept=".xlsx,.xls">
-                <button class="btn btn-primary" id="fetchBtn">Upload<span class="spin" id="uploadSpinner" style="display:none"></span></button>
+                <button class="btn btn-primary magnetic" id="fetchBtn">Upload<span class="spin" id="uploadSpinner" style="display:none"></span></button>
             </div>
         </div>
     </aside>
@@ -254,8 +424,21 @@
             <h1 id="viewTitle">Overview</h1>
             <div class="spacer"></div>
             <div class="field">
-                <label for="monthSelect">Month</label>
-                <select id="monthSelect"><option value="">Loading…</option></select>
+                <span class="field-label" id="monthFieldLabel">Month</span>
+                <div class="menu" id="monthMenu">
+                    <button type="button" class="menu-trigger magnetic" id="monthTrigger"
+                            aria-haspopup="listbox" aria-expanded="false" aria-labelledby="monthFieldLabel"
+                            aria-controls="monthPanel">
+                        <span id="monthLabelText">Loading…</span>
+                        <svg class="menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m6 9 6 6 6-6"/>
+                        </svg>
+                    </button>
+                    <div class="menu-panel" id="monthPanel" role="listbox"
+                         aria-labelledby="monthFieldLabel" aria-hidden="true"></div>
+                </div>
+                <select id="monthSelect" hidden><option value="">Loading…</option></select>
             </div>
         </header>
 
@@ -265,12 +448,12 @@
 
             <section class="view on" data-view="overview">
                 <div class="grid-2">
-                    <div class="card">
+                    <div class="card" data-reveal>
                         <div class="card-head"><h2>Tenure distribution</h2></div>
                         <p class="card-sub">Active staff by length of service</p>
                         <div class="chart-box"><canvas id="chartTenure"></canvas></div>
                     </div>
-                    <div class="card">
+                    <div class="card" data-reveal>
                         <div class="card-head"><h2>Headcount by team</h2></div>
                         <p class="card-sub">Active staff in each team</p>
                         <div class="chart-box"><canvas id="chartHeadcount"></canvas></div>
@@ -280,36 +463,36 @@
 
             <section class="view" data-view="teams">
                 <div class="stack">
-                    <div class="card">
+                    <div class="card" data-reveal>
                         <div class="card-head"><h2>Average tenure by team</h2></div>
                         <p class="card-sub">Months of service, active staff only</p>
                         <div class="chart-box tall"><canvas id="chartTeamTenure"></canvas></div>
                     </div>
-                    <div class="table-wrap" id="teamTable"></div>
+                    <div class="table-wrap" id="teamTable" data-reveal></div>
                 </div>
             </section>
 
             <section class="view" data-view="attrition">
                 <div class="stack">
                     <div class="grid-2">
-                        <div class="card">
+                        <div class="card" data-reveal>
                             <div class="card-head"><h2>Exits by reason</h2></div>
                             <p class="card-sub">How people left this month</p>
                             <div class="chart-box"><canvas id="chartReason"></canvas></div>
                         </div>
-                        <div class="card">
+                        <div class="card" data-reveal>
                             <div class="card-head"><h2>Exits by team</h2></div>
                             <p class="card-sub">Where the losses fell</p>
                             <div class="chart-box"><canvas id="chartExitTeam"></canvas></div>
                             <div class="legend" id="reasonLegend"></div>
                         </div>
                     </div>
-                    <div class="table-wrap" id="inactiveTable"></div>
+                    <div class="table-wrap" id="inactiveTable" data-reveal></div>
                 </div>
             </section>
 
             <section class="view" data-view="staff">
-                <div class="toolbar">
+                <div class="toolbar" data-reveal>
                     <label class="sr" for="teamFilter">Team</label>
                     <select id="teamFilter"><option value="ALL">All teams</option></select>
                     <label class="sr" for="statusFilter">Status</label>
@@ -317,10 +500,18 @@
                     <input type="search" id="search" placeholder="Search name or code…">
                     <span class="count" id="staffCount"></span>
                 </div>
-                <div class="table-wrap" id="staffTable"></div>
+                <div class="table-wrap" id="staffTable" data-reveal></div>
             </section>
         </div>
     </main>
+
+    <div class="spotlight" id="spotlight" aria-hidden="true"></div>
+    <button class="to-top magnetic" id="toTop" type="button" aria-label="Back to top" title="Back to top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
+        </svg>
+    </button>
 </div>
 </div>
 
@@ -396,6 +587,7 @@
                 } catch (err) {
                     monthSelect.innerHTML = '<option value="">Error</option>';
                     showBanner('Could not load months: ' + escapeHtml(err.message), 'error');
+                    syncMonthMenu();
                     return;
                 }
                 monthSelect.innerHTML = '';
@@ -403,6 +595,7 @@
                     monthSelect.innerHTML = '<option value="">No data</option>';
                     currentMonthRows = [];
                     renderAll([]);
+                    syncMonthMenu();
                     return;
                 }
                 months.forEach(m => {
@@ -415,6 +608,7 @@
                 });
                 // keep whatever the user was looking at rather than snapping back to the newest
                 monthSelect.value = months.includes(previous) ? previous : months[0];
+                syncMonthMenu();
                 await loadMonthData(monthSelect.value);
             }
 
@@ -821,8 +1015,8 @@
                     ['Exits this month', exits.length || '—', exits.length ? topReason(exits) : 'none recorded'],
                     ['Attrition rate', (n + exits.length) ? churn.toFixed(1) + '%' : '—', 'of the month’s headcount']
                 ];
-                document.getElementById('kpis').innerHTML = tiles.map(([l, v, note]) => `
-                    <div class="kpi">
+                document.getElementById('kpis').innerHTML = tiles.map(([l, v, note], i) => `
+                    <div class="kpi" style="--d:${i * 55}ms">
                         <div class="kpi-top"><div class="kpi-label">${escapeHtml(l)}</div></div>
                         <div class="kpi-value">${escapeHtml(String(v))}</div>
                         <div class="kpi-note">${note}</div>
@@ -1035,6 +1229,7 @@
                 });
                 document.getElementById('viewTitle').textContent = TITLES[name] || 'Overview';
                 Object.values(charts).forEach(c => c.resize());
+                if (contentEl.scrollTop > 0) scrollPageTop(smoothBehavior());
             }
 
             // ---------- events ----------
@@ -1046,7 +1241,10 @@
                     currentTeamFilter = 'ALL'; currentStatusFilter = 'ALL';
                     renderAll(currentMonthRows);              // already in memory - no round trip
                 }));
-            monthSelect.addEventListener('change', e => { if (e.target.value) loadMonthData(e.target.value); });
+            monthSelect.addEventListener('change', e => {
+                syncMonthMenu();
+                if (e.target.value) loadMonthData(e.target.value);
+            });
             document.getElementById('teamFilter').addEventListener('change', e => {
                 currentTeamFilter = e.target.value; renderAll(currentMonthRows);
             });
@@ -1063,6 +1261,238 @@
                     ? fileInput.files[0].name : 'Choose register…';
             });
             accessCodeInput.addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(); });
+
+            // ================= MOTION =================
+            // Nine small interactions. MOTION is only true when the user has not
+            // asked for reduced motion (see the inline script in <head>).
+            const MOTION = document.documentElement.classList.contains('js');
+            const contentEl   = document.querySelector('.content');
+            const topbarEl    = document.querySelector('.topbar');
+            const appEl       = document.querySelector('.app');
+            const spotlightEl = document.getElementById('spotlight');
+            const toTopBtn    = document.getElementById('toTop');
+            const monthMenu   = document.getElementById('monthMenu');
+            const monthTrigger = document.getElementById('monthTrigger');
+            const monthPanel  = document.getElementById('monthPanel');
+            const monthLabelText = document.getElementById('monthLabelText');
+
+            function smoothBehavior() {
+                return MOTION && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                    ? 'smooth' : 'auto';
+            }
+
+            // Element.scrollTo(options) is missing in older Safari, so fall back to
+            // a plain scrollTop assignment there (the CSS still eases the movement).
+            function scrollPageTop(behavior) {
+                if (typeof contentEl.scrollTo === 'function') {
+                    contentEl.scrollTo({ top: 0, behavior });
+                } else {
+                    contentEl.scrollTop = 0;
+                }
+                if (typeof window.scrollTo === 'function') window.scrollTo({ top: 0, behavior });
+            }
+
+            // ---- 1. magnetic buttons ----
+            function enableMagnetic(el) {
+                if (!el) return;
+                el.classList.add('magnetic');
+                let raf = 0;
+                const MAX = 8;               // never drag a button more than this
+                const clamp = v => Math.max(-MAX, Math.min(MAX, v));
+                const reset = () => {
+                    el.classList.remove('is-mag');
+                    el.style.setProperty('--mx', '0px');
+                    el.style.setProperty('--my', '0px');
+                };
+                el.addEventListener('pointerenter', e => {
+                    if (!e.pointerType || e.pointerType === 'mouse') el.classList.add('is-mag');
+                });
+                el.addEventListener('pointermove', e => {
+                    if ((e.pointerType && e.pointerType !== 'mouse') || raf) return;
+                    raf = requestAnimationFrame(() => {
+                        raf = 0;
+                        const r = el.getBoundingClientRect();
+                        const dx = e.clientX - (r.left + r.width / 2);
+                        const dy = e.clientY - (r.top + r.height / 2);
+                        el.style.setProperty('--mx', clamp(dx * 0.3).toFixed(2) + 'px');
+                        el.style.setProperty('--my', clamp(dy * 0.3).toFixed(2) + 'px');
+                    });
+                });
+                el.addEventListener('pointerleave', reset);
+                el.addEventListener('blur', reset);
+            }
+            if (MOTION) document.querySelectorAll('.magnetic').forEach(enableMagnetic);
+
+            // ---- 2. cursor spotlight ----
+            if (MOTION && appEl && spotlightEl) {
+                let raf = 0, x = 0, y = 0;
+                appEl.addEventListener('pointermove', e => {
+                    if (e.pointerType === 'touch' || raf) return;
+                    x = e.clientX; y = e.clientY;
+                    raf = requestAnimationFrame(() => {
+                        raf = 0;
+                        const r = appEl.getBoundingClientRect();
+                        spotlightEl.style.setProperty('--sx', (x - r.left).toFixed(0) + 'px');
+                        spotlightEl.style.setProperty('--sy', (y - r.top).toFixed(0) + 'px');
+                        spotlightEl.classList.add('on');
+                    });
+                });
+                appEl.addEventListener('pointerleave', () => spotlightEl.classList.remove('on'));
+            }
+
+            // ---- 3. tilt cards ----
+            if (MOTION) {
+                const TILT = 4;              // maximum degrees
+                let tiltEl = null, raf = 0, lastX = 0, lastY = 0;
+                const clearTilt = el => {
+                    if (!el) return;
+                    el.classList.remove('is-tilting');
+                    el.style.setProperty('--rx', '0deg');
+                    el.style.setProperty('--ry', '0deg');
+                    el.style.setProperty('--gx', '50%');
+                    el.style.setProperty('--gy', '50%');
+                };
+                document.addEventListener('pointermove', e => {
+                    if (e.pointerType && e.pointerType !== 'mouse') return;
+                    const target = e.target instanceof Element ? e.target.closest('.card, .kpi') : null;
+                    if (target !== tiltEl) { clearTilt(tiltEl); tiltEl = target; }
+                    if (!target) return;
+                    lastX = e.clientX; lastY = e.clientY;
+                    if (raf) return;
+                    raf = requestAnimationFrame(() => {
+                        raf = 0;
+                        // Resolve the hovered card at paint time: the pointer may
+                        // have moved on to another card since this frame was queued.
+                        const el = tiltEl;
+                        if (!el) return;
+                        const r = el.getBoundingClientRect();
+                        if (!r.width || !r.height) return;
+                        const nx = (lastX - r.left) / r.width - 0.5;
+                        const ny = (lastY - r.top) / r.height - 0.5;
+                        el.classList.add('is-tilting');
+                        el.style.setProperty('--ry', (nx * TILT * 2).toFixed(2) + 'deg');
+                        el.style.setProperty('--rx', (-ny * TILT * 2).toFixed(2) + 'deg');
+                        el.style.setProperty('--gx', ((nx + 0.5) * 100).toFixed(1) + '%');
+                        el.style.setProperty('--gy', ((ny + 0.5) * 100).toFixed(1) + '%');
+                    });
+                });
+                document.addEventListener('pointerleave', () => { clearTilt(tiltEl); tiltEl = null; });
+                window.addEventListener('blur', () => { clearTilt(tiltEl); tiltEl = null; });
+            }
+
+            // ---- 4. scroll reveal ----
+            let revealIO = null;
+            function watchReveals(scope) {
+                const els = [...(scope || document).querySelectorAll('[data-reveal]:not(.in)')];
+                if (!els.length) return;
+                if (!MOTION || !('IntersectionObserver' in window)) {
+                    els.forEach(el => el.classList.add('in'));
+                    return;
+                }
+                if (!revealIO) {
+                    revealIO = new IntersectionObserver(entries => {
+                        entries.forEach(en => {
+                            if (!en.isIntersecting) return;
+                            en.target.classList.add('in');
+                            revealIO.unobserve(en.target);
+                        });
+                    }, { root: contentEl, rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+                }
+                els.forEach(el => revealIO.observe(el));
+            }
+
+            // ---- 5 + 8 + 9. sticky chrome, scroll progress, back to top ----
+            function scrollState() {
+                const y = contentEl.scrollTop;
+                const contentMax = contentEl.scrollHeight - contentEl.clientHeight;
+                const winMax = document.documentElement.scrollHeight - window.innerHeight;
+                const p = contentMax > 4 ? y / contentMax
+                        : (winMax > 4 ? Math.min(1, window.scrollY / winMax) : 0);
+                topbarEl.style.setProperty('--p', p.toFixed(4));
+                appEl.classList.toggle('scrolled', y > 4);
+                if (toTopBtn) toTopBtn.classList.toggle('show', Math.max(y, window.scrollY || 0) > 160);
+            }
+            contentEl.addEventListener('scroll', scrollState, { passive: true });
+            window.addEventListener('scroll', scrollState, { passive: true });
+            window.addEventListener('resize', scrollState);
+
+            if (toTopBtn) {
+                toTopBtn.addEventListener('click', () => {
+                    scrollPageTop(smoothBehavior());
+                });
+            }
+
+            // ---- 7. dropdown menu (month picker) ----
+            // The native <select> stays in the DOM as the source of truth; this is
+            // only a skinned, animated face for it.
+            const monthItems = () => [...monthPanel.querySelectorAll('.menu-item')];
+
+            function syncMonthMenu() {
+                const options = [...monthSelect.options];
+                const months = options.filter(o => o.value);
+                const current = months.find(o => o.value === monthSelect.value);
+                monthTrigger.disabled = months.length === 0;
+                monthLabelText.textContent = current ? current.textContent
+                    : (months[0] ? months[0].textContent
+                    : (options[0] ? options[0].textContent : 'No data'));
+                monthPanel.innerHTML = months.map(o => `
+                    <button type="button" class="menu-item" role="option" data-value="${escapeHtml(o.value)}"
+                            aria-selected="${o.value === monthSelect.value}">
+                        <span>${escapeHtml(o.textContent)}</span>
+                        <svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                    </button>`).join('');
+            }
+
+            function setMonthMenu(open, focusItem) {
+                monthMenu.classList.toggle('open', open);
+                monthTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+                monthPanel.setAttribute('aria-hidden', open ? 'false' : 'true');
+                if (open && focusItem) {
+                    const item = monthPanel.querySelector('[aria-selected="true"]') || monthItems()[0];
+                    if (item) requestAnimationFrame(() => item.focus());
+                }
+            }
+
+            monthTrigger.addEventListener('click', () =>
+                setMonthMenu(!monthMenu.classList.contains('open'), true));
+            monthTrigger.addEventListener('keydown', e => {
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setMonthMenu(true, true);
+                }
+            });
+            monthPanel.addEventListener('click', e => {
+                const item = e.target.closest('.menu-item');
+                if (!item) return;
+                monthSelect.value = item.dataset.value;
+                monthSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                setMonthMenu(false);
+                monthTrigger.focus();
+            });
+            monthPanel.addEventListener('keydown', e => {
+                const items = monthItems();
+                const i = items.indexOf(document.activeElement);
+                if (e.key === 'ArrowDown') { e.preventDefault(); (items[i + 1] || items[0]).focus(); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); (items[i - 1] || items[items.length - 1]).focus(); }
+                else if (e.key === 'Home') { e.preventDefault(); items[0] && items[0].focus(); }
+                else if (e.key === 'End') { e.preventDefault(); items[items.length - 1] && items[items.length - 1].focus(); }
+                else if (e.key === 'Tab') { setMonthMenu(false); }
+            });
+            document.addEventListener('click', e => {
+                if (monthMenu.classList.contains('open') && !monthMenu.contains(e.target)) setMonthMenu(false);
+            });
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && monthMenu.classList.contains('open')) {
+                    setMonthMenu(false);
+                    monthTrigger.focus();
+                }
+            });
+
+            syncMonthMenu();
+            watchReveals(document);
+            scrollState();
+            // ================= /MOTION =================
 
             showView('overview');
             loadMonths();
